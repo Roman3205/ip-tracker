@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col h-screen max-h-screen">
-    <div class="flex justify-center relative z-20 px-4 pt-8 pb-32 bg-indigo-300">
+   <div class="flex justify-center relative z-20 px-4 pt-8 pb-24 bg-indigo-300">
       <div class="w-full max-w-screen-sm">
         <h1 class="text-white text-center text-3xl pb-4">IP Tracker</h1>
         <form @submit.prevent="getItInfo" class="flex">
@@ -9,10 +9,11 @@
             <img src="@/assets/arrow.svg" alt="" width="20">
           </button>
         </form>
+        <button class="rounded-lg bg-amber-600 p-3 w-full mt-4 text-white cursor-pointer hover:opacity-75 transition duration-300" @click="getUserIp">Get my IP address</button>
       </div>
       <IpInfo v-if="ipInfo" :ip="ipInfo" />
     </div>
-      <div id="mapid" class="h-full z-10"></div>
+      <div ref="map" class="h-full z-10"></div>
   </div>
 </template>
 
@@ -22,17 +23,15 @@ import { onMounted,ref } from 'vue';
 import leaflet from 'leaflet';
 const queryIp = ref('')
 const ipInfo = ref(null);
-
-let map;
+const map = ref(null);
+const mapEl = ref(null);
 onMounted(() => {
-  map = leaflet.map('mapid').setView([51.505, -0.09], 13);
+  mapEl.value = leaflet.map(map.value).setView([51.505, -0.09], 14);
 
-  leaflet.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 18,
-    tileSize:512,
-    zoomOffset: -1,
+  leaflet.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
     attribution: '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-}).addTo(map);
+}).addTo(mapEl.value);
 })
 
 const getItInfo = async () => {
@@ -49,16 +48,25 @@ const getItInfo = async () => {
       lng: data.location.lng,
     }
 
-    leaflet.marker([data.location.lat, data.location.lng]).addTo(map);
-    map.setView([data.location.lat, data.location.lng], 13);
+    leaflet.marker([data.location.lat, data.location.lng]).addTo(mapEl.value);
+    mapEl.value.setView([data.location.lat, data.location.lng], 13);
 
     queryIp.value = ''
   } catch (error) {
     console.log(error)
   }
 }
+
+const getUserIp = () => {
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition((position) => {
+      console.log(position)
+      leaflet.circle([position.coords.latitude, position.coords.longitude], {radius: position.coords.accuracy}).bindTooltip("You are somewhere inside this circle").addTo(mapEl.value);
+      mapEl.value.setView([position.coords.latitude, position.coords.longitude], 13);
+    })
+  }
+}
 </script>
 
 <style>
-#mapid { height: 300px; }
 </style>
